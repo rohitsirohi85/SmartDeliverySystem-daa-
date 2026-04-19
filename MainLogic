@@ -1,0 +1,168 @@
+import tkinter as tk
+import networkx as nx
+import matplotlib.pyplot as plt
+import time
+
+graph = nx.Graph()
+items = []
+
+# ------------------ GRAPH FUNCTIONS ------------------
+
+def add_edge():
+    u = node1_entry.get()
+    v = node2_entry.get()
+    w = int(weight_entry.get())
+
+    graph.add_edge(u, v, weight=w)
+    output_label.config(text=f"Edge Added: {u}-{v} ({w})")
+
+def draw_graph(highlight_edges=None):
+    plt.clf()
+    pos = nx.spring_layout(graph)
+
+    nx.draw(graph, pos, with_labels=True,
+            node_color="#4dabf7", node_size=2000)
+
+    if highlight_edges:
+        nx.draw_networkx_edges(graph, pos,
+                               edgelist=highlight_edges,
+                               edge_color='green', width=3)
+
+    labels = nx.get_edge_attributes(graph, 'weight')
+    nx.draw_networkx_edge_labels(graph, pos, edge_labels=labels)
+
+    plt.pause(0.8)
+
+def animate_mst(mst):
+    edges = list(mst.edges())
+    selected = []
+
+    for e in edges:
+        selected.append(e)
+        draw_graph(selected)
+
+    plt.show()
+
+# ------------------ MST ------------------
+
+def run_prim():
+    if len(graph.nodes) == 0:
+        return
+
+    mst = nx.minimum_spanning_tree(graph, algorithm="prim")
+    cost = mst.size(weight='weight')
+
+    animate_mst(mst)
+    output_label.config(text=f"Prim Cost: {cost}")
+
+def run_kruskal():
+    if len(graph.nodes) == 0:
+        return
+
+    mst = nx.minimum_spanning_tree(graph, algorithm="kruskal")
+    cost = mst.size(weight='weight')
+
+    animate_mst(mst)
+    output_label.config(text=f"Kruskal Cost: {cost}")
+
+# ------------------ KNAPSACK ------------------
+
+def add_item():
+    w = float(weight_k_entry.get())
+    p = float(profit_entry.get())
+    items.append((w, p))
+    output_label.config(text=f"Item Added: W={w}, P={p}")
+
+def run_knapsack():
+    capacity = float(capacity_entry.get())
+
+    items_sorted = sorted(items, key=lambda x: x[1]/x[0], reverse=True)
+
+    total_profit = 0
+    for w, p in items_sorted:
+        if capacity >= w:
+            capacity -= w
+            total_profit += p
+        else:
+            total_profit += p * (capacity / w)
+            break
+
+    output_label.config(text=f"Max Profit: {round(total_profit,2)}")
+
+# ------------------ UI ------------------
+
+root = tk.Tk()
+root.title("Smart Delivery System 🚚")
+root.geometry("950x650")
+root.config(bg="#1e1e2f")
+
+title = tk.Label(root, text="Smart Delivery System",
+                 bg="#1e1e2f", fg="#00ffcc",
+                 font=("Helvetica", 18, "bold"))
+title.pack(pady=10)
+
+main_frame = tk.Frame(root, bg="#2b2b3c", padx=15, pady=15)
+main_frame.pack(fill="both", expand=True, padx=20, pady=10)
+
+# ---------- GRAPH SECTION ----------
+graph_frame = tk.LabelFrame(main_frame, text="Graph Controls",
+                            bg="#2b2b3c", fg="white", padx=10, pady=10)
+graph_frame.grid(row=0, column=0, padx=10, pady=10)
+
+tk.Label(graph_frame, text="Node 1", bg="#2b2b3c", fg="white").grid(row=0, column=0)
+node1_entry = tk.Entry(graph_frame)
+node1_entry.grid(row=0, column=1)
+
+tk.Label(graph_frame, text="Node 2", bg="#2b2b3c", fg="white").grid(row=1, column=0)
+node2_entry = tk.Entry(graph_frame)
+node2_entry.grid(row=1, column=1)
+
+tk.Label(graph_frame, text="Weight", bg="#2b2b3c", fg="white").grid(row=2, column=0)
+weight_entry = tk.Entry(graph_frame)
+weight_entry.grid(row=2, column=1)
+
+tk.Button(graph_frame, text="Add Edge", command=add_edge,
+          bg="#4dabf7").grid(row=3, column=0, columnspan=2, pady=5)
+
+tk.Button(graph_frame, text="Show Graph",
+          command=lambda: draw_graph(),
+          bg="#adb5bd").grid(row=4, column=0, columnspan=2, pady=5)
+
+tk.Button(graph_frame, text="Run Prim",
+          command=run_prim, bg="#69db7c").grid(row=5, column=0, pady=5)
+
+tk.Button(graph_frame, text="Run Kruskal",
+          command=run_kruskal, bg="#69db7c").grid(row=5, column=1, pady=5)
+
+# ---------- KNAPSACK SECTION ----------
+knapsack_frame = tk.LabelFrame(main_frame, text="Knapsack",
+                               bg="#2b2b3c", fg="white", padx=10, pady=10)
+knapsack_frame.grid(row=0, column=1, padx=10, pady=10)
+
+tk.Label(knapsack_frame, text="Weight", bg="#2b2b3c", fg="white").grid(row=0, column=0)
+weight_k_entry = tk.Entry(knapsack_frame)
+weight_k_entry.grid(row=0, column=1)
+
+tk.Label(knapsack_frame, text="Profit", bg="#2b2b3c", fg="white").grid(row=1, column=0)
+profit_entry = tk.Entry(knapsack_frame)
+profit_entry.grid(row=1, column=1)
+
+tk.Button(knapsack_frame, text="Add Package",
+          command=add_item, bg="#ffd43b").grid(row=2, column=0, columnspan=2, pady=5)
+
+tk.Label(knapsack_frame, text="Capacity", bg="#2b2b3c", fg="white").grid(row=3, column=0)
+capacity_entry = tk.Entry(knapsack_frame)
+capacity_entry.grid(row=3, column=1)
+
+tk.Button(knapsack_frame, text="Run Knapsack",
+          command=run_knapsack, bg="#ff6b6b").grid(row=4, column=0, columnspan=2, pady=5)
+
+# ---------- OUTPUT ----------
+output_label = tk.Label(root,
+                        text="Output will appear here",
+                        bg="#1e1e2f",
+                        fg="#00ffcc",
+                        font=("Helvetica", 12, "bold"))
+output_label.pack(pady=15)
+
+root.mainloop()
